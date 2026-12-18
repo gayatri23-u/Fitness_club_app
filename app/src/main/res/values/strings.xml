@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Fitness_Club</string>
+    <string name="club_name">Fitness Club</string>
+    <string name="club_admin">Club Administrator</string>
+</resources>

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<resources>
+
+    <!-- Background colours -->
+    <color name="screen_bg">#F7F8F0</color>
+    <color name="card_bg">#FFFFFF</color>
+    <color name="secondary_bg">#E5EEE3</color>
+
+    <!-- Theme colours -->
+    <color name="primary_green">#176747</color>
+
+    <!-- Text colours -->
+    <color name="main_text">#263D32</color>
+    <color name="secondary_text">#718477</color>
+
+</resources>

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+
+    <style name="Base.Theme.Fitness_Club"
+        parent="Theme.Material3.DayNight.NoActionBar">
+
+        <!-- Primary colours -->
+        <item name="colorPrimary">@color/primary_green</item>
+        <item name="colorSecondary">@color/primary_green</item>
+
+        <!-- Background and surface -->
+        <item name="android:colorBackground">@color/screen_bg</item>
+        <item name="colorSurface">@color/card_bg</item>
+
+        <!-- Text colours -->
+        <item name="colorOnSurface">@color/main_text</item>
+
+        <!-- System bars -->
+        <item name="android:statusBarColor">@color/screen_bg</item>
+        <item name="android:navigationBarColor">@color/screen_bg</item>
+
+    </style>
+
+    <style name="Theme.Fitness_Club"
+        parent="Base.Theme.Fitness_Club" />
+
+</resources>

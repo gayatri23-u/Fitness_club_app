@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <group android:checkableBehavior="none">
+
+        <!-- CLUB MANAGEMENT -->
+        <item
+            android:id="@+id/menu_club_profile"
+            android:title="Club Profile" />
+
+        <item
+            android:id="@+id/menu_membership_plans"
+            android:title="Membership Plans" />
+
+        <item
+            android:id="@+id/menu_payments"
+            android:title="Payments &amp; Transactions" />
+
+        <!-- FITNESS MANAGEMENT -->
+        <item
+            android:id="@+id/menu_workout_classes"
+            android:title="Workout &amp; Classes" />
+
+        <item
+            android:id="@+id/menu_nutrition"
+            android:title="Nutrition &amp; Diet Plans" />
+
+        <item
+            android:id="@+id/menu_class_schedule"
+            android:title="Class Schedule" />
+
+        <!-- INVENTORY -->
+        <item
+            android:id="@+id/menu_inventory"
+            android:title="Inventory Management" />
+
+        <!-- COMMUNICATION -->
+        <item
+            android:id="@+id/menu_notifications"
+            android:title="Notifications" />
+
+        <item
+            android:id="@+id/menu_help"
+            android:title="Help &amp; Support" />
+
+        <!-- APP SETTINGS -->
+        <item
+            android:id="@+id/menu_theme"
+            android:title="App Theme" />
+
+        <item
+            android:id="@+id/menu_logout"
+            android:title="Logout" />
+
+    </group>
+
+</menu>
