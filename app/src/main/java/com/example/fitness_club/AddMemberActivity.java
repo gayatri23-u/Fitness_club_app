@@ -3,26 +3,37 @@ package com.example.fitness_club;
 
 import android.app.DatePickerDialog;
 import android.os.Bundle;
+import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 
+import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
+import java.util.Date;
 import java.util.Locale;
 
 public class AddMemberActivity extends AppCompatActivity {
 
     private EditText edtMemberName, edtMemberEmail, edtMemberPhone;
-    private EditText edtMemberGender, edtMemberDob;
-    private EditText edtMembershipPlan, edtJoiningDate;
-    private EditText edtExpiryDate, edtEmergencyContact;
+    private EditText edtMemberGender, edtMemberDob, edtMemberAddress;
+    private EditText edtEmergencyName, edtEmergencyContact;
+    private EditText edtHealthNotes;
+    private EditText edtMembershipPlan, edtJoiningDate, edtExpiryDate;
+
+    private Spinner spinnerAssignedCoach;
+    private Spinner spinnerWorkoutClass, spinnerFitnessGoal;
 
     private Button btnSaveMember;
     private TextView btnBack;
+
+    private final SimpleDateFormat dateFormat =
+            new SimpleDateFormat("dd/MM/yyyy", Locale.getDefault());
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -30,6 +41,7 @@ public class AddMemberActivity extends AppCompatActivity {
         setContentView(R.layout.activity_add_member);
 
         initializeViews();
+        setupSpinners();
         setupDatePickers();
         setupClickListeners();
     }
@@ -44,38 +56,83 @@ public class AddMemberActivity extends AppCompatActivity {
         edtMemberPhone = findViewById(R.id.edtMemberPhone);
         edtMemberGender = findViewById(R.id.edtMemberGender);
         edtMemberDob = findViewById(R.id.edtMemberDob);
+        edtMemberAddress = findViewById(R.id.edtMemberAddress);
+
+        edtEmergencyName = findViewById(R.id.edtEmergencyName);
+        edtEmergencyContact = findViewById(R.id.edtEmergencyContact);
+        edtHealthNotes = findViewById(R.id.edtHealthNotes);
 
         edtMembershipPlan = findViewById(R.id.edtMembershipPlan);
         edtJoiningDate = findViewById(R.id.edtJoiningDate);
         edtExpiryDate = findViewById(R.id.edtExpiryDate);
 
-        edtEmergencyContact = findViewById(R.id.edtEmergencyContact);
+        spinnerAssignedCoach = findViewById(R.id.spinnerAssignedCoach);
+        spinnerWorkoutClass = findViewById(R.id.spinnerWorkoutClass);
+        spinnerFitnessGoal = findViewById(R.id.spinnerFitnessGoal);
     }
 
-    private void setupClickListeners() {
+    private void setupSpinners() {
 
-        btnBack.setOnClickListener(v -> finish());
+        // Temporary coach option.
+        // We will load actual coaches from Supabase later.
+        String[] coaches = {
+                "Select Coach"
+        };
 
-        btnSaveMember.setOnClickListener(v -> validateMember());
+        String[] workoutClasses = {
+                "Select Workout Class",
+                "General Workout",
+                "Zumba",
+                "Aerobics",
+                "Strength Workout",
+                "Yoga"
+        };
+
+        String[] fitnessGoals = {
+                "Select Fitness Goal",
+                "Weight Loss",
+                "Muscle Gain",
+                "Strength Improvement",
+                "Flexibility",
+                "General Fitness"
+        };
+
+        setSpinnerAdapter(spinnerAssignedCoach, coaches);
+        setSpinnerAdapter(spinnerWorkoutClass, workoutClasses);
+        setSpinnerAdapter(spinnerFitnessGoal, fitnessGoals);
+    }
+
+    private void setSpinnerAdapter(Spinner spinner, String[] items) {
+
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(
+                this,
+                android.R.layout.simple_spinner_item,
+                items
+        );
+
+        adapter.setDropDownViewResource(
+                android.R.layout.simple_spinner_dropdown_item
+        );
+
+        spinner.setAdapter(adapter);
     }
 
     private void setupDatePickers() {
 
         edtMemberDob.setOnClickListener(v ->
-                showDatePicker(edtMemberDob));
+                showDatePicker(edtMemberDob, true)
+        );
 
         edtJoiningDate.setOnClickListener(v ->
-                showDatePicker(edtJoiningDate));
+                showDatePicker(edtJoiningDate, false)
+        );
 
         edtExpiryDate.setOnClickListener(v ->
-                showDatePicker(edtExpiryDate));
-
-        edtMemberDob.setFocusable(false);
-        edtJoiningDate.setFocusable(false);
-        edtExpiryDate.setFocusable(false);
+                showDatePicker(edtExpiryDate, false)
+        );
     }
 
-    private void showDatePicker(EditText editText) {
+    private void showDatePicker(EditText editText, boolean isDob) {
 
         Calendar calendar = Calendar.getInstance();
 
@@ -83,77 +140,87 @@ public class AddMemberActivity extends AppCompatActivity {
                 this,
                 (view, year, month, dayOfMonth) -> {
 
-                    Calendar selectedDate = Calendar.getInstance();
-                    selectedDate.set(year, month, dayOfMonth);
+                    String selectedDate = String.format(
+                            Locale.getDefault(),
+                            "%02d/%02d/%04d",
+                            dayOfMonth,
+                            month + 1,
+                            year
+                    );
 
-                    SimpleDateFormat sdf =
-                            new SimpleDateFormat("dd/MM/yyyy", Locale.getDefault());
+                    editText.setText(selectedDate);
 
-                    editText.setText(sdf.format(selectedDate.getTime()));
                 },
                 calendar.get(Calendar.YEAR),
                 calendar.get(Calendar.MONTH),
                 calendar.get(Calendar.DAY_OF_MONTH)
         );
 
+        if (isDob) {
+            dialog.getDatePicker().setMaxDate(
+                    System.currentTimeMillis()
+            );
+        }
+
         dialog.show();
     }
 
-    private void validateMember() {
+    private void setupClickListeners() {
 
-        String name = edtMemberName.getText().toString().trim();
-        String email = edtMemberEmail.getText().toString().trim();
-        String phone = edtMemberPhone.getText().toString().trim();
-        String gender = edtMemberGender.getText().toString().trim();
-        String dob = edtMemberDob.getText().toString().trim();
+        btnBack.setOnClickListener(v -> finish());
 
-        String plan = edtMembershipPlan.getText().toString().trim();
-        String joiningDate = edtJoiningDate.getText().toString().trim();
-        String expiryDate = edtExpiryDate.getText().toString().trim();
+        btnSaveMember.setOnClickListener(v -> validateMemberDetails());
+    }
 
-        String emergencyContact =
-                edtEmergencyContact.getText().toString().trim();
+    private void validateMemberDetails() {
+
+        String name = getText(edtMemberName);
+        String email = getText(edtMemberEmail);
+        String phone = getText(edtMemberPhone);
+        String emergencyPhone = getText(edtEmergencyContact);
+
+        String membershipPlan = getText(edtMembershipPlan);
+        String joiningDate = getText(edtJoiningDate);
+        String expiryDate = getText(edtExpiryDate);
 
         if (name.isEmpty()) {
-            edtMemberName.setError("Enter member name");
+            edtMemberName.setError("Please enter member name");
             edtMemberName.requestFocus();
             return;
         }
 
-        if (email.isEmpty() ||
+        if (!name.matches("^[\\p{L} .'-]+$")) {
+            edtMemberName.setError("Enter a valid name");
+            edtMemberName.requestFocus();
+            return;
+        }
+
+        if (!email.isEmpty() &&
                 !android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
+
             edtMemberEmail.setError("Enter a valid email address");
             edtMemberEmail.requestFocus();
             return;
         }
 
-        if (!phone.matches("[0-9]{10}")) {
+        if (!phone.matches("^[0-9]{10}$")) {
             edtMemberPhone.setError("Enter a valid 10-digit mobile number");
             edtMemberPhone.requestFocus();
             return;
         }
 
-        if (gender.isEmpty()) {
-            edtMemberGender.setError("Enter gender");
-            edtMemberGender.requestFocus();
+        if (!emergencyPhone.isEmpty() &&
+                !emergencyPhone.matches("^[0-9]{10}$")) {
+
+            edtEmergencyContact.setError(
+                    "Enter a valid 10-digit emergency number"
+            );
+            edtEmergencyContact.requestFocus();
             return;
         }
 
-        if (!gender.equalsIgnoreCase("Male")
-                && !gender.equalsIgnoreCase("Female")
-                && !gender.equalsIgnoreCase("Other")) {
-            edtMemberGender.setError("Enter Male, Female or Other");
-            edtMemberGender.requestFocus();
-            return;
-        }
-
-        if (dob.isEmpty()) {
-            edtMemberDob.setError("Select date of birth");
-            return;
-        }
-
-        if (plan.isEmpty()) {
-            edtMembershipPlan.setError("Enter membership plan");
+        if (membershipPlan.isEmpty()) {
+            edtMembershipPlan.setError("Please enter membership plan");
             edtMembershipPlan.requestFocus();
             return;
         }
@@ -168,21 +235,83 @@ public class AddMemberActivity extends AppCompatActivity {
             return;
         }
 
-        if (!emergencyContact.isEmpty()
-                && !emergencyContact.matches("[0-9]{10}")) {
-            edtEmergencyContact.setError(
-                    "Enter a valid 10-digit emergency number");
-            edtEmergencyContact.requestFocus();
+        if (!isValidDate(joiningDate) || !isValidDate(expiryDate)) {
+            Toast.makeText(
+                    this,
+                    "Please select valid membership dates",
+                    Toast.LENGTH_SHORT
+            ).show();
             return;
         }
 
-        // All fields have passed basic validation.
+        if (!isExpiryAfterJoining(joiningDate, expiryDate)) {
+            edtExpiryDate.setError(
+                    "Expiry date must be after joining date"
+            );
+            edtExpiryDate.requestFocus();
+            return;
+        }
+
+        if (spinnerWorkoutClass.getSelectedItemPosition() == 0) {
+            Toast.makeText(
+                    this,
+                    "Please select a workout class",
+                    Toast.LENGTH_SHORT
+            ).show();
+            return;
+        }
+
+        if (spinnerFitnessGoal.getSelectedItemPosition() == 0) {
+            Toast.makeText(
+                    this,
+                    "Please select a fitness goal",
+                    Toast.LENGTH_SHORT
+            ).show();
+            return;
+        }
+
+        // Details are validated.
+        // Supabase database saving will be added in the next step.
+
         Toast.makeText(
                 this,
                 "Member details validated successfully!",
                 Toast.LENGTH_LONG
         ).show();
+    }
 
-        // Supabase database integration will be added next.
+    private String getText(EditText editText) {
+        return editText.getText().toString().trim();
+    }
+
+    private boolean isValidDate(String date) {
+
+        dateFormat.setLenient(false);
+
+        try {
+            dateFormat.parse(date);
+            return true;
+
+        } catch (ParseException e) {
+            return false;
+        }
+    }
+
+    private boolean isExpiryAfterJoining(
+            String joiningDate,
+            String expiryDate
+    ) {
+
+        try {
+            Date joining = dateFormat.parse(joiningDate);
+            Date expiry = dateFormat.parse(expiryDate);
+
+            return joining != null &&
+                    expiry != null &&
+                    expiry.after(joining);
+
+        } catch (ParseException e) {
+            return false;
+        }
     }
 }

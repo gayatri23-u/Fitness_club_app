@@ -1,0 +1,234 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/screen_bg"
+    android:fillViewport="true"
+    android:scrollbars="none">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <!-- Header -->
+        <TextView
+            android:id="@+id/btnBack"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="←  Back"
+            android:textColor="@color/primary_green"
+            android:textSize="15sp"
+            android:padding="6dp"/>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Add New Coach"
+            android:textColor="@color/main_text"
+            android:textSize="27sp"
+            android:textStyle="bold"
+            android:layout_marginTop="12dp"/>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Add a new coach to your fitness club."
+            android:textColor="@color/secondary_text"
+            android:textSize="14sp"
+            android:layout_marginTop="5dp"
+            android:layout_marginBottom="24dp"/>
+
+        <!-- Personal Information -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Personal Information"
+            android:textColor="@color/primary_green"
+            android:textSize="17sp"
+            android:textStyle="bold"
+            android:layout_marginBottom="14dp"/>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Full Name *"
+            android:textColor="@color/main_text"
+            android:textStyle="bold"
+            android:textSize="14sp"/>
+
+        <EditText
+            android:id="@+id/edtCoachName"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:hint="Enter coach full name"
+            android:inputType="textPersonName|textCapWords"
+            android:singleLine="true"
+            android:paddingHorizontal="14dp"
+            android:layout_marginTop="7dp"
+            android:layout_marginBottom="16dp"
+            android:backgroundTint="@color/primary_green"
+            android:textColor="@color/main_text"
+            android:textColorHint="@color/secondary_text"/>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Email Address"
+            android:textColor="@color/main_text"
+            android:textStyle="bold"
+            android:textSize="14sp"/>
+
+        <EditText
+            android:id="@+id/edtCoachEmail"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:hint="Enter email address"
+            android:inputType="textEmailAddress"
+            android:singleLine="true"
+            android:paddingHorizontal="14dp"
+            android:layout_marginTop="7dp"
+            android:layout_marginBottom="16dp"
+            android:backgroundTint="@color/primary_green"
+            android:textColor="@color/main_text"
+            android:textColorHint="@color/secondary_text"/>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Phone Number *"
+            android:textColor="@color/main_text"
+            android:textStyle="bold"
+            android:textSize="14sp"/>
+
+        <EditText
+            android:id="@+id/edtCoachPhone"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:hint="Enter 10-digit phone number"
+            android:inputType="phone"
+            android:maxLength="10"
+            android:singleLine="true"
+            android:paddingHorizontal="14dp"
+            android:layout_marginTop="7dp"
+            android:layout_marginBottom="24dp"
+            android:backgroundTint="@color/primary_green"
+            android:textColor="@color/main_text"
+            android:textColorHint="@color/secondary_text"/>
+
+        <!-- Professional Information -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Professional Information"
+            android:textColor="@color/primary_green"
+            android:textSize="17sp"
+            android:textStyle="bold"
+            android:layout_marginBottom="14dp"/>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Specialization *"
+            android:textColor="@color/main_text"
+            android:textStyle="bold"
+            android:textSize="14sp"/>
+
+        <EditText
+            android:id="@+id/edtCoachSpecialization"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:hint="e.g. Zumba, Yoga, Strength Training"
+            android:inputType="textCapSentences"
+            android:singleLine="true"
+            android:paddingHorizontal="14dp"
+            android:layout_marginTop="7dp"
+            android:layout_marginBottom="16dp"
+            android:backgroundTint="@color/primary_green"
+            android:textColor="@color/main_text"
+            android:textColorHint="@color/secondary_text"/>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Experience (Years)"
+            android:textColor="@color/main_text"
+            android:textStyle="bold"
+            android:textSize="14sp"/>
+
+        <EditText
+            android:id="@+id/edtCoachExperience"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:hint="Enter years of experience"
+            android:inputType="number"
+            android:singleLine="true"
+            android:paddingHorizontal="14dp"
+            android:layout_marginTop="7dp"
+            android:layout_marginBottom="16dp"
+            android:backgroundTint="@color/primary_green"
+            android:textColor="@color/main_text"
+            android:textColorHint="@color/secondary_text"/>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Joining Date *"
+            android:textColor="@color/main_text"
+            android:textStyle="bold"
+            android:textSize="14sp"/>
+
+        <EditText
+            android:id="@+id/edtCoachJoiningDate"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:hint="Select joining date"
+            android:focusable="false"
+            android:clickable="true"
+            android:singleLine="true"
+            android:paddingHorizontal="14dp"
+            android:layout_marginTop="7dp"
+            android:layout_marginBottom="24dp"
+            android:backgroundTint="@color/primary_green"
+            android:textColor="@color/main_text"
+            android:textColorHint="@color/secondary_text"/>
+
+        <!-- Coach Status -->
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Coach Status"
+            android:textColor="@color/primary_green"
+            android:textSize="17sp"
+            android:textStyle="bold"
+            android:layout_marginBottom="10dp"/>
+
+        <androidx.appcompat.widget.SwitchCompat
+            android:id="@+id/switchCoachActive"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Active Coach"
+            android:textColor="@color/main_text"
+            android:checked="true"
+            android:showText="false"
+            android:padding="6dp"
+            android:layout_marginBottom="28dp"/>
+
+        <!-- Save Button -->
+        <Button
+            android:id="@+id/btnSaveCoach"
+            android:layout_width="match_parent"
+            android:layout_height="54dp"
+            android:text="Save Coach"
+            android:textAllCaps="false"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            android:textColor="#FFFFFF"
+            android:backgroundTint="@color/primary_green"
+            android:layout_marginBottom="20dp"/>
+
+    </LinearLayout>
+
+</ScrollView>

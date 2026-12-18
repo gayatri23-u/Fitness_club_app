@@ -20,6 +20,9 @@
             android:name=".LoginActivity"
             android:exported="false" />
         <activity
+            android:name=".AddCoachActivity"
+            android:exported="false" />
+        <activity
             android:name=".AddMemberActivity"
             android:exported="false" />
         <activity
