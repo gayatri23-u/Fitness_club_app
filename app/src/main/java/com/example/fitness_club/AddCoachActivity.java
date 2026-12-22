@@ -393,6 +393,11 @@ public class AddCoachActivity extends AppCompatActivity {
         connection.setRequestProperty(
                 "Accept", "application/json");
 
+        //Fix for Supabase PGRST205 schema error
+
+        connection.setRequestProperty("Accept-Profile", "public");
+        connection.setRequestProperty("Content-Profile", "public");
+
         if (method.equals("POST")) {
             connection.setDoOutput(true);
             connection.setRequestProperty(
