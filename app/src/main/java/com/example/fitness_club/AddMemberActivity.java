@@ -12,11 +12,25 @@ import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.BufferedReader;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.net.URLEncoder;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Date;
+import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 public class AddMemberActivity extends AppCompatActivity {
 
@@ -32,8 +46,18 @@ public class AddMemberActivity extends AppCompatActivity {
     private Button btnSaveMember;
     private TextView btnBack;
 
-    private final SimpleDateFormat dateFormat =
+    private final SimpleDateFormat displayFormat =
             new SimpleDateFormat("dd/MM/yyyy", Locale.getDefault());
+
+    private final SimpleDateFormat databaseFormat =
+            new SimpleDateFormat("yyyy-MM-dd", Locale.getDefault());
+
+    private final ExecutorService executor =
+            Executors.newSingleThreadExecutor();
+
+    private final List<CoachItem> coachList = new ArrayList<>();
+
+    private String currentClubId = "";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -44,6 +68,11 @@ public class AddMemberActivity extends AppCompatActivity {
         setupSpinners();
         setupDatePickers();
         setupClickListeners();
+
+        displayFormat.setLenient(false);
+        databaseFormat.setLenient(false);
+
+        loadCoaches();
     }
 
     private void initializeViews() {
@@ -73,12 +102,6 @@ public class AddMemberActivity extends AppCompatActivity {
 
     private void setupSpinners() {
 
-        // Temporary coach option.
-        // We will load actual coaches from Supabase later.
-        String[] coaches = {
-                "Select Coach"
-        };
-
         String[] workoutClasses = {
                 "Select Workout Class",
                 "General Workout",
@@ -97,7 +120,11 @@ public class AddMemberActivity extends AppCompatActivity {
                 "General Fitness"
         };
 
-        setSpinnerAdapter(spinnerAssignedCoach, coaches);
+        setSpinnerAdapter(
+                spinnerAssignedCoach,
+                new String[]{"Loading coaches..."}
+        );
+
         setSpinnerAdapter(spinnerWorkoutClass, workoutClasses);
         setSpinnerAdapter(spinnerFitnessGoal, fitnessGoals);
     }
@@ -120,16 +147,13 @@ public class AddMemberActivity extends AppCompatActivity {
     private void setupDatePickers() {
 
         edtMemberDob.setOnClickListener(v ->
-                showDatePicker(edtMemberDob, true)
-        );
+                showDatePicker(edtMemberDob, true));
 
         edtJoiningDate.setOnClickListener(v ->
-                showDatePicker(edtJoiningDate, false)
-        );
+                showDatePicker(edtJoiningDate, false));
 
         edtExpiryDate.setOnClickListener(v ->
-                showDatePicker(edtExpiryDate, false)
-        );
+                showDatePicker(edtExpiryDate, false));
     }
 
     private void showDatePicker(EditText editText, boolean isDob) {
@@ -149,7 +173,6 @@ public class AddMemberActivity extends AppCompatActivity {
                     );
 
                     editText.setText(selectedDate);
-
                 },
                 calendar.get(Calendar.YEAR),
                 calendar.get(Calendar.MONTH),
@@ -169,8 +192,146 @@ public class AddMemberActivity extends AppCompatActivity {
 
         btnBack.setOnClickListener(v -> finish());
 
-        btnSaveMember.setOnClickListener(v -> validateMemberDetails());
+        btnSaveMember.setOnClickListener(v ->
+                validateMemberDetails()
+        );
     }
+
+    // ---------------- LOAD COACHES ----------------
+
+    private void loadCoaches() {
+
+        executor.execute(() -> {
+
+            try {
+
+                String accessToken =
+                        SessionManager.getAccessToken(this);
+
+                if (accessToken == null || accessToken.isEmpty()) {
+                    showToast("Session expired. Please log in again.");
+                    return;
+                }
+
+                String userId = getAuthenticatedUserId(accessToken);
+
+                if (userId == null) {
+                    showToast("Unable to identify logged-in user.");
+                    return;
+                }
+
+                currentClubId = getOwnerClubId(userId, accessToken);
+
+                if (currentClubId == null) {
+                    showToast("No club found for this account.");
+                    return;
+                }
+
+                String query =
+                        SupabaseConfig.SUPABASE_URL
+                                + "/rest/v1/coaches?club_id=eq."
+                                + URLEncoder.encode(currentClubId, "UTF-8")
+                                + "&select=id,coach_name,is_active"
+                                + "&is_active=eq.true"
+                                + "&order=coach_name.asc";
+
+                String response = request(
+                        query,
+                        "GET",
+                        null,
+                        accessToken
+                );
+
+                JSONArray array = new JSONArray(response);
+
+                List<CoachItem> loadedCoaches = new ArrayList<>();
+
+                for (int i = 0; i < array.length(); i++) {
+
+                    JSONObject object = array.getJSONObject(i);
+
+                    loadedCoaches.add(new CoachItem(
+                            object.getString("id"),
+                            object.optString("coach_name", "Coach")
+                    ));
+                }
+
+                runOnUiThread(() -> {
+
+                    coachList.clear();
+
+                    coachList.add(new CoachItem("", "Select Coach"));
+                    coachList.addAll(loadedCoaches);
+
+                    ArrayAdapter<CoachItem> adapter =
+                            new ArrayAdapter<>(
+                                    AddMemberActivity.this,
+                                    android.R.layout.simple_spinner_item,
+                                    coachList
+                            );
+
+                    adapter.setDropDownViewResource(
+                            android.R.layout.simple_spinner_dropdown_item
+                    );
+
+                    spinnerAssignedCoach.setAdapter(adapter);
+
+                    if (loadedCoaches.isEmpty()) {
+                        Toast.makeText(
+                                this,
+                                "No active coaches found. You can still add a member.",
+                                Toast.LENGTH_LONG
+                        ).show();
+                    }
+                });
+
+            } catch (Exception e) {
+                showToast("Unable to load coaches: " + e.getMessage());
+            }
+        });
+    }
+
+    private String getAuthenticatedUserId(String token)
+            throws Exception {
+
+        String response = request(
+                SupabaseConfig.SUPABASE_URL + "/auth/v1/user",
+                "GET",
+                null,
+                token
+        );
+
+        JSONObject user = new JSONObject(response);
+
+        return user.optString("id", null);
+    }
+
+    private String getOwnerClubId(String userId, String token)
+            throws Exception {
+
+        String query =
+                SupabaseConfig.SUPABASE_URL
+                        + "/rest/v1/club_users?user_id=eq."
+                        + URLEncoder.encode(userId, "UTF-8")
+                        + "&role=eq.owner&select=club_id&limit=1";
+
+        String response = request(
+                query,
+                "GET",
+                null,
+                token
+        );
+
+        JSONArray array = new JSONArray(response);
+
+        if (array.length() == 0) {
+            return null;
+        }
+
+        return array.getJSONObject(0).getString("club_id");
+    }
+
+    // ---------------- VALIDATION ----------------
 
     private void validateMemberDetails() {
 
@@ -197,7 +358,6 @@ public class AddMemberActivity extends AppCompatActivity {
 
         if (!email.isEmpty() &&
                 !android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
-
             edtMemberEmail.setError("Enter a valid email address");
             edtMemberEmail.requestFocus();
             return;
@@ -211,7 +371,6 @@ public class AddMemberActivity extends AppCompatActivity {
 
         if (!emergencyPhone.isEmpty() &&
                 !emergencyPhone.matches("^[0-9]{10}$")) {
-
             edtEmergencyContact.setError(
                     "Enter a valid 10-digit emergency number"
             );
@@ -236,11 +395,7 @@ public class AddMemberActivity extends AppCompatActivity {
         }
 
         if (!isValidDate(joiningDate) || !isValidDate(expiryDate)) {
-            Toast.makeText(
-                    this,
-                    "Please select valid membership dates",
-                    Toast.LENGTH_SHORT
-            ).show();
+            showToast("Please select valid membership dates");
             return;
         }
 
@@ -253,45 +408,263 @@ public class AddMemberActivity extends AppCompatActivity {
         }
 
         if (spinnerWorkoutClass.getSelectedItemPosition() == 0) {
-            Toast.makeText(
-                    this,
-                    "Please select a workout class",
-                    Toast.LENGTH_SHORT
-            ).show();
+            showToast("Please select a workout class");
             return;
         }
 
         if (spinnerFitnessGoal.getSelectedItemPosition() == 0) {
-            Toast.makeText(
-                    this,
-                    "Please select a fitness goal",
-                    Toast.LENGTH_SHORT
-            ).show();
+            showToast("Please select a fitness goal");
             return;
         }
 
-        // Details are validated.
-        // Supabase database saving will be added in the next step.
+        if (currentClubId.isEmpty()) {
+            showToast("Club details are still loading. Please try again.");
+            return;
+        }
 
-        Toast.makeText(
-                this,
-                "Member details validated successfully!",
-                Toast.LENGTH_LONG
-        ).show();
+        saveMemberToSupabase();
     }
 
-    private String getText(EditText editText) {
-        return editText.getText().toString().trim();
+    // ---------------- SAVE MEMBER ----------------
+
+    private void saveMemberToSupabase() {
+
+        btnSaveMember.setEnabled(false);
+
+        JSONObject member = new JSONObject();
+
+        try {
+
+            member.put("club_id", currentClubId);
+            member.put("member_name", getText(edtMemberName));
+            member.put("phone", getText(edtMemberPhone));
+            member.put("membership_plan", getText(edtMembershipPlan));
+            member.put("joining_date",
+                    convertDate(getText(edtJoiningDate)));
+            member.put("expiry_date",
+                    convertDate(getText(edtExpiryDate)));
+
+            putIfNotEmpty(member, "email", getText(edtMemberEmail));
+            putIfNotEmpty(member, "gender", getText(edtMemberGender));
+            putIfNotEmpty(member, "address", getText(edtMemberAddress));
+            putIfNotEmpty(member, "emergency_contact_name",
+                    getText(edtEmergencyName));
+            putIfNotEmpty(member, "emergency_contact_phone",
+                    getText(edtEmergencyContact));
+            putIfNotEmpty(member, "health_notes",
+                    getText(edtHealthNotes));
+
+            String dob = getText(edtMemberDob);
+
+            if (!dob.isEmpty()) {
+                member.put("date_of_birth", convertDate(dob));
+            }
+
+            CoachItem selectedCoach =
+                    (CoachItem) spinnerAssignedCoach.getSelectedItem();
+
+            if (selectedCoach != null &&
+                    !selectedCoach.id.isEmpty()) {
+                member.put("coach_id", selectedCoach.id);
+            }
+
+            member.put(
+                    "workout_class",
+                    spinnerWorkoutClass.getSelectedItem().toString()
+            );
+
+            member.put(
+                    "fitness_goal",
+                    spinnerFitnessGoal.getSelectedItem().toString()
+            );
+
+        } catch (Exception e) {
+
+            btnSaveMember.setEnabled(true);
+            showToast("Unable to prepare member details.");
+            return;
+        }
+
+        executor.execute(() -> {
+
+            try {
+
+                String token = SessionManager.getAccessToken(this);
+
+                if (token == null || token.isEmpty()) {
+                    throw new Exception("Please log in again.");
+                }
+
+                String response = request(
+                        SupabaseConfig.SUPABASE_URL
+                                + "/rest/v1/members",
+                        "POST",
+                        member.toString(),
+                        token
+                );
+
+                runOnUiThread(() -> {
+
+                    btnSaveMember.setEnabled(true);
+
+                    Toast.makeText(
+                            this,
+                            "Member added successfully!",
+                            Toast.LENGTH_LONG
+                    ).show();
+
+                    finish();
+                });
+
+            } catch (Exception e) {
+
+                runOnUiThread(() -> {
+
+                    btnSaveMember.setEnabled(true);
+
+                    Toast.makeText(
+                            this,
+                            "Failed to add member: " + e.getMessage(),
+                            Toast.LENGTH_LONG
+                    ).show();
+                });
+            }
+        });
+    }
+
+    private void putIfNotEmpty(
+            JSONObject object,
+            String key,
+            String value
+    ) throws Exception {
+
+        if (!value.isEmpty()) {
+            object.put(key, value);
+        }
+    }
+
+    // ---------------- HTTP REQUEST ----------------
+
+    private String request(
+            String urlString,
+            String method,
+            String body,
+            String token
+    ) throws Exception {
+
+        HttpURLConnection connection = null;
+
+        try {
+
+            URL url = new URL(urlString);
+
+            connection = (HttpURLConnection) url.openConnection();
+
+            connection.setRequestMethod(method);
+            connection.setConnectTimeout(15000);
+            connection.setReadTimeout(15000);
+
+            connection.setRequestProperty(
+                    "apikey",
+                    SupabaseConfig.SUPABASE_PUBLISHABLE_KEY
+            );
+
+            connection.setRequestProperty(
+                    "Authorization",
+                    "Bearer " + token
+            );
+
+            connection.setRequestProperty(
+                    "Content-Type",
+                    "application/json"
+            );
+
+            connection.setRequestProperty(
+                    "Accept-Profile", "public"
+            );
+
+            connection.setRequestProperty(
+                    "Content-Profile", "public"
+            );
+
+            connection.setRequestProperty(
+                    "Accept",
+                    "application/json"
+            );
+
+            if ("POST".equals(method)) {
+
+                connection.setDoOutput(true);
+
+                connection.setRequestProperty(
+                        "Prefer",
+                        "return=representation"
+                );
+
+                try (OutputStream output =
+                             connection.getOutputStream()) {
+
+                    output.write(body.getBytes("UTF-8"));
+                }
+            }
+
+            int status = connection.getResponseCode();
+
+            InputStream stream =
+                    status >= 200 && status < 300
+                            ? connection.getInputStream()
+                            : connection.getErrorStream();
+
+            StringBuilder result = new StringBuilder();
+
+            if (stream != null) {
+
+                try (BufferedReader reader =
+                             new BufferedReader(
+                                     new InputStreamReader(stream))) {
+
+                    String line;
+
+                    while ((line = reader.readLine()) != null) {
+                        result.append(line);
+                    }
+                }
+            }
+
+            if (status < 200 || status >= 300) {
+                throw new Exception(
+                        "HTTP " + status + ": " + result
+                );
+            }
+
+            return result.toString();
+
+        } finally {
+
+            if (connection != null) {
+                connection.disconnect();
+            }
+        }
+    }
+
+    // ---------------- DATE HELPERS ----------------
+
+    private String convertDate(String input) throws ParseException {
+
+        Date date = displayFormat.parse(input);
+
+        if (date == null) {
+            throw new ParseException("Invalid date", 0);
+        }
+
+        return databaseFormat.format(date);
     }
 
     private boolean isValidDate(String date) {
 
-        dateFormat.setLenient(false);
-
         try {
-            dateFormat.parse(date);
+            displayFormat.parse(date);
             return true;
-
         } catch (ParseException e) {
             return false;
         }
@@ -303,8 +676,9 @@ public class AddMemberActivity extends AppCompatActivity {
     ) {
 
         try {
-            Date joining = dateFormat.parse(joiningDate);
-            Date expiry = dateFormat.parse(expiryDate);
+
+            Date joining = displayFormat.parse(joiningDate);
+            Date expiry = displayFormat.parse(expiryDate);
 
             return joining != null &&
                     expiry != null &&
@@ -312,6 +686,43 @@ public class AddMemberActivity extends AppCompatActivity {
 
         } catch (ParseException e) {
             return false;
+        }
+    }
+
+    private String getText(EditText editText) {
+        return editText.getText().toString().trim();
+    }
+
+    private void showToast(String message) {
+
+        runOnUiThread(() -> Toast.makeText(
+                AddMemberActivity.this,
+                message,
+                Toast.LENGTH_LONG
+        ).show());
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        // Do not shut down the executor here while a request is running.
+    }
+
+    // ---------------- COACH MODEL ----------------
+
+    private static class CoachItem {
+
+        final String id;
+        final String name;
+
+        CoachItem(String id, String name) {
+            this.id = id;
+            this.name = name;
+        }
+
+        @Override
+        public String toString() {
+            return name;
         }
     }
 }

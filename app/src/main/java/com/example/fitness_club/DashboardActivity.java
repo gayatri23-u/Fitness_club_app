@@ -64,6 +64,18 @@ public class DashboardActivity extends AppCompatActivity {
     private TextView txtTotalCoaches;
     private View layoutEmptyCoaches;
     private EditText edtSearchCoach;
+    // MEMBERS SCREEN
+    private RecyclerView recyclerMembers;
+    private MemberAdapter memberAdapter;
+    private TextView txtMemberCount;
+    private View layoutEmptyMembers;
+    private EditText edtSearchMember;
+
+    private final List<JSONObject> allMembers = new ArrayList<>();
+    private final List<JSONObject> displayedMembers = new ArrayList<>();
+
+    private boolean membersScreenOpen = false;
+    private boolean loadingMembers = false;
 
     private final List<JSONObject> allCoaches = new ArrayList<>();
 
@@ -96,7 +108,7 @@ public class DashboardActivity extends AppCompatActivity {
         navSettings = findViewById(R.id.navSettings);
 
         navHome.setOnClickListener(v -> showHome());
-        navMembers.setOnClickListener(v -> showSection("Members"));
+        navMembers.setOnClickListener(v -> showMembersScreen());
         navAttendance.setOnClickListener(v -> showSection("Attendance"));
         navReports.setOnClickListener(v -> showSection("Reports"));
         navSettings.setOnClickListener(v -> showSection("Settings"));
@@ -170,11 +182,16 @@ public class DashboardActivity extends AppCompatActivity {
         if (coachesScreenOpen && !loadingCoaches) {
             loadCoaches();
         }
+
+        if (membersScreenOpen && !loadingMembers) {
+            loadMembers();
+        }
     }
 
     private void showHome() {
 
         coachesScreenOpen = false;
+        membersScreenOpen = false;
 
         while (contentContainer.getChildCount() > 1) {
             contentContainer.removeViewAt(1);
@@ -187,6 +204,8 @@ public class DashboardActivity extends AppCompatActivity {
     private void showSection(String title) {
 
         coachesScreenOpen = false;
+        membersScreenOpen = false;
+
         homeScrollView.setVisibility(View.GONE);
 
         while (contentContainer.getChildCount() > 1) {
@@ -338,6 +357,224 @@ public class DashboardActivity extends AppCompatActivity {
         loadCoaches();
     }
 
+    // MEMBERS SCREEN
+
+    private void showMembersScreen() {
+
+        membersScreenOpen = true;
+        coachesScreenOpen = false;
+
+        homeScrollView.setVisibility(View.GONE);
+        updateBottomNavigation(navMembers);
+
+        while (contentContainer.getChildCount() > 1) {
+            contentContainer.removeViewAt(1);
+        }
+
+        View membersView = getLayoutInflater().inflate(
+                R.layout.fragment_members,
+                contentContainer,
+                false
+        );
+
+        contentContainer.addView(membersView);
+
+        recyclerMembers = membersView.findViewById(R.id.recyclerMembers);
+        txtMemberCount = membersView.findViewById(R.id.txtMemberCount);
+        layoutEmptyMembers = membersView.findViewById(R.id.layoutEmptyMembers);
+        edtSearchMember = membersView.findViewById(R.id.edtSearchMember);
+
+        Button btnAddMember = membersView.findViewById(R.id.btnAddMember);
+
+        recyclerMembers.setLayoutManager(
+                new LinearLayoutManager(this)
+        );
+
+        displayedMembers.clear();
+
+        memberAdapter = new MemberAdapter(displayedMembers);
+        recyclerMembers.setAdapter(memberAdapter);
+
+        btnAddMember.setOnClickListener(v -> {
+            Intent intent = new Intent(
+                    DashboardActivity.this,
+                    AddMemberActivity.class
+            );
+            startActivity(intent);
+        });
+
+        edtSearchMember.addTextChangedListener(new TextWatcher() {
+
+            @Override
+            public void beforeTextChanged(
+                    CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(
+                    CharSequence s, int start, int before, int count) {
+                filterMembers(s.toString());
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+            }
+        });
+
+        loadMembers();
+    }
+
+    private void loadMembers() {
+
+        if (loadingMembers || !membersScreenOpen) return;
+
+        String accessToken = SessionManager.getAccessToken(this);
+
+        if (accessToken == null || accessToken.isEmpty()) {
+            Toast.makeText(this,
+                    "Please log in again.",
+                    Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        loadingMembers = true;
+
+        executor.execute(() -> {
+
+            try {
+
+                String userId = getAuthenticatedUserId(accessToken);
+
+                currentClubId = getOwnerClubId(userId, accessToken);
+
+                String encodedClubId =
+                        URLEncoder.encode(currentClubId, "UTF-8");
+
+                // Fetch members
+                String memberPath = "/rest/v1/members"
+                        + "?club_id=eq." + encodedClubId
+                        + "&select=id,member_name,email,phone,membership_plan,"
+                        + "joining_date,expiry_date,coach_id,workout_class,"
+                        + "fitness_goal"
+                        + "&order=created_at.desc";
+
+                JSONArray memberResponse = requestArray(
+                        "GET", memberPath, accessToken
+                );
+
+                // Fetch coaches for this club
+                String coachPath = "/rest/v1/coaches"
+                        + "?club_id=eq." + encodedClubId
+                        + "&select=id,coach_name";
+
+                JSONArray coachResponse = requestArray(
+                        "GET", coachPath, accessToken
+                );
+
+                // Map coach IDs to coach names
+                java.util.Map<String, String> coachMap =
+                        new java.util.HashMap<>();
+
+                for (int i = 0; i < coachResponse.length(); i++) {
+
+                    JSONObject coach = coachResponse.getJSONObject(i);
+
+                    coachMap.put(
+                            coach.optString("id"),
+                            coach.optString("coach_name", "")
+                    );
+                }
+
+                List<JSONObject> result = new ArrayList<>();
+
+                for (int i = 0; i < memberResponse.length(); i++) {
+
+                    JSONObject member = memberResponse.getJSONObject(i);
+
+                    String coachId = member.optString("coach_id", "");
+
+                    String coachName = coachMap.get(coachId);
+
+                    member.put(
+                            "coach_name",
+                            coachName == null ? "" : coachName
+                    );
+
+                    result.add(member);
+                }
+
+                runOnUiThread(() -> {
+
+                    loadingMembers = false;
+
+                    if (isFinishing() || isDestroyed()
+                            || !membersScreenOpen) return;
+
+                    allMembers.clear();
+                    allMembers.addAll(result);
+
+                    txtMemberCount.setText(
+                            String.valueOf(allMembers.size())
+                    );
+
+                    filterMembers(
+                            edtSearchMember.getText().toString()
+                    );
+                });
+
+            } catch (Exception e) {
+
+                runOnUiThread(() -> {
+
+                    loadingMembers = false;
+
+                    if (!isFinishing() && !isDestroyed()) {
+                        Toast.makeText(
+                                DashboardActivity.this,
+                                "Unable to load members: " + e.getMessage(),
+                                Toast.LENGTH_LONG
+                        ).show();
+                    }
+                });
+            }
+        });
+    }
+
+    private void filterMembers(String query) {
+
+        if (memberAdapter == null) return;
+
+        displayedMembers.clear();
+
+        String search = query.toLowerCase().trim();
+
+        for (JSONObject member : allMembers) {
+
+            String name = member.optString("member_name", "");
+            String phone = member.optString("phone", "");
+            String plan = member.optString("membership_plan", "");
+            String coach = member.optString("coach_name", "");
+
+            if (name.toLowerCase().contains(search)
+                    || phone.toLowerCase().contains(search)
+                    || plan.toLowerCase().contains(search)
+                    || coach.toLowerCase().contains(search)) {
+
+                displayedMembers.add(member);
+            }
+        }
+
+        memberAdapter.notifyDataSetChanged();
+
+        if (displayedMembers.isEmpty()) {
+            layoutEmptyMembers.setVisibility(View.VISIBLE);
+            recyclerMembers.setVisibility(View.GONE);
+        } else {
+            layoutEmptyMembers.setVisibility(View.GONE);
+            recyclerMembers.setVisibility(View.VISIBLE);
+        }
+    }
+
     private void loadCoaches() {
 
         if (loadingCoaches || !coachesScreenOpen) return;
@@ -404,11 +641,12 @@ public class DashboardActivity extends AppCompatActivity {
                     loadingCoaches = false;
 
                     if (!isFinishing() && !isDestroyed()) {
-                        Toast.makeText(
-                                DashboardActivity.this,
-                                "Unable to load coaches: " + e.getMessage(),
-                                Toast.LENGTH_LONG
-                        ).show();
+
+                        new AlertDialog.Builder(DashboardActivity.this)
+                                .setTitle("Supabase Error")
+                                .setMessage(e.getMessage())
+                                .setPositiveButton("OK", null)
+                                .show();
                     }
                 });
             }
@@ -531,8 +769,13 @@ public class DashboardActivity extends AppCompatActivity {
                 "Accept", "application/json"
         );
 
+
         connection.setRequestProperty(
-                "Content-Type", "application/json"
+                "Accept-Profile", "public"
+        );
+
+        connection.setRequestProperty(
+                "Content-Profile", "public"
         );
 
         return connection;
