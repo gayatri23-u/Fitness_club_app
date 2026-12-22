@@ -114,13 +114,18 @@ public class RegisterActivity extends AppCompatActivity {
             return;
         }
 
-        if (SUPABASE_PUBLISHABLE_KEY.equals(
-                "sb_publishable_zfX9ZvGbiwC2g67MZkIEkA_bkbJy8Uz")) {
+        // Supabase key validation
+        String apiKey = SupabaseConfig.SUPABASE_PUBLISHABLE_KEY;
+
+        if (apiKey == null ||
+                apiKey.trim().isEmpty() ) {
+
             Toast.makeText(
                     this,
-                    "Add your Supabase publishable key first",
+                    "Please configure your Supabase publishable key.",
                     Toast.LENGTH_LONG
             ).show();
+
             return;
         }
 

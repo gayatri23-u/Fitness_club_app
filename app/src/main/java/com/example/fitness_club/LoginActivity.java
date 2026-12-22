@@ -104,10 +104,10 @@ public class LoginActivity extends AppCompatActivity {
         }
 
         // Supabase key validation
-        if (SUPABASE_PUBLISHABLE_KEY == null ||
-                SUPABASE_PUBLISHABLE_KEY.isEmpty() ||
-                SUPABASE_PUBLISHABLE_KEY.equals(
-                        "YOUR_SUPABASE_PUBLISHABLE_KEY")) {
+        String apiKey = SupabaseConfig.SUPABASE_PUBLISHABLE_KEY;
+
+        if (apiKey == null ||
+                apiKey.trim().isEmpty() ) {
 
             Toast.makeText(
                     this,
