@@ -32,8 +32,25 @@ import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
+import android.net.Uri;
+import android.widget.ImageView;
+
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.PickVisualMediaRequest;
+import androidx.activity.result.contract.ActivityResultContracts;
+
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.util.UUID;
+
 public class AddMemberActivity extends AppCompatActivity {
 
+    private ImageView imgMemberPhoto;
+    private Button btnChooseMemberPhoto;
+
+    private Uri selectedPhotoUri = null;
+
+    private ActivityResultLauncher<PickVisualMediaRequest> photoPickerLauncher;
     private EditText edtMemberName, edtMemberEmail, edtMemberPhone;
     private EditText edtMemberGender, edtMemberDob, edtMemberAddress;
     private EditText edtEmergencyName, edtEmergencyContact;
@@ -64,6 +81,20 @@ public class AddMemberActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_add_member);
 
+        photoPickerLauncher = registerForActivityResult(
+                new ActivityResultContracts.PickVisualMedia(),
+                uri -> {
+                    if (uri != null) {
+                        selectedPhotoUri = uri;
+
+                        imgMemberPhoto.setImageURI(uri);
+
+                        imgMemberPhoto.setPadding(0, 0, 0, 0);
+                        imgMemberPhoto.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                    }
+                }
+        );
+
         initializeViews();
         setupSpinners();
         setupDatePickers();
@@ -86,6 +117,8 @@ public class AddMemberActivity extends AppCompatActivity {
         edtMemberGender = findViewById(R.id.edtMemberGender);
         edtMemberDob = findViewById(R.id.edtMemberDob);
         edtMemberAddress = findViewById(R.id.edtMemberAddress);
+        imgMemberPhoto = findViewById(R.id.imgMemberPhoto);
+        btnChooseMemberPhoto = findViewById(R.id.btnChooseMemberPhoto);
 
         edtEmergencyName = findViewById(R.id.edtEmergencyName);
         edtEmergencyContact = findViewById(R.id.edtEmergencyContact);
@@ -195,6 +228,16 @@ public class AddMemberActivity extends AppCompatActivity {
         btnSaveMember.setOnClickListener(v ->
                 validateMemberDetails()
         );
+
+        btnChooseMemberPhoto.setOnClickListener(v -> {
+            photoPickerLauncher.launch(
+                    new PickVisualMediaRequest.Builder()
+                            .setMediaType(
+                                    ActivityResultContracts.PickVisualMedia.ImageOnly.INSTANCE
+                            )
+                            .build()
+            );
+        });
     }
 
     // ---------------- LOAD COACHES ----------------
@@ -425,6 +468,101 @@ public class AddMemberActivity extends AppCompatActivity {
         saveMemberToSupabase();
     }
 
+
+    //---upload photos of member---//
+    private String uploadMemberPhoto(String token) throws Exception {
+
+        if (selectedPhotoUri == null) {
+            return null;
+        }
+
+        String fileName = UUID.randomUUID() + ".jpg";
+
+        InputStream inputStream =
+                getContentResolver().openInputStream(selectedPhotoUri);
+
+        if (inputStream == null) {
+            throw new Exception("Unable to read selected photo.");
+        }
+
+        ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+
+        byte[] data = new byte[8192];
+        int bytesRead;
+
+        try (InputStream input = inputStream) {
+            while ((bytesRead = input.read(data)) != -1) {
+                buffer.write(data, 0, bytesRead);
+            }
+        }
+
+        byte[] imageBytes = buffer.toByteArray();
+
+        String uploadUrl = SupabaseConfig.SUPABASE_URL
+                + "/storage/v1/object/member_photos/"
+                + fileName;
+
+        HttpURLConnection connection = null;
+
+        try {
+            URL url = new URL(uploadUrl);
+            connection = (HttpURLConnection) url.openConnection();
+
+            connection.setRequestMethod("POST");
+            connection.setDoOutput(true);
+
+            connection.setRequestProperty(
+                    "apikey",
+                    SupabaseConfig.SUPABASE_PUBLISHABLE_KEY
+            );
+
+            connection.setRequestProperty(
+                    "Authorization",
+                    "Bearer " + token
+            );
+
+            connection.setRequestProperty(
+                    "Content-Type",
+                    "image/jpeg"
+            );
+
+            connection.setRequestProperty(
+                    "x-upsert",
+                    "false"
+            );
+
+            try (OutputStream output = connection.getOutputStream()) {
+                output.write(imageBytes);
+            }
+
+            int status = connection.getResponseCode();
+
+            if (status < 200 || status >= 300) {
+                InputStream error = connection.getErrorStream();
+                StringBuilder message = new StringBuilder();
+
+                if (error != null) {
+                    try (BufferedReader reader =
+                                 new BufferedReader(new InputStreamReader(error))) {
+                        String line;
+                        while ((line = reader.readLine()) != null) {
+                            message.append(line);
+                        }
+                    }
+                }
+
+                throw new Exception("Photo upload failed: " + message);
+            }
+
+            return fileName;
+
+        } finally {
+            if (connection != null) {
+                connection.disconnect();
+            }
+        }
+    }
+
     // ---------------- SAVE MEMBER ----------------
 
     private void saveMemberToSupabase() {
@@ -495,6 +633,17 @@ public class AddMemberActivity extends AppCompatActivity {
                     throw new Exception("Please log in again.");
                 }
 
+                // Upload selected member photo
+                if (selectedPhotoUri != null) {
+
+                    String photoPath = uploadMemberPhoto(token);
+
+                    if (photoPath != null) {
+                        member.put("photo_path", photoPath);
+                    }
+                }
+
+                // Save member details with photo path
                 String response = request(
                         SupabaseConfig.SUPABASE_URL
                                 + "/rest/v1/members",

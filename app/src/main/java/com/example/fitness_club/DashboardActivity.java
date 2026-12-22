@@ -3,12 +3,15 @@ package com.example.fitness_club;
 
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -26,8 +29,10 @@ import com.google.android.material.navigation.NavigationView;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.io.BufferedReader;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -390,9 +395,16 @@ public class DashboardActivity extends AppCompatActivity {
                 new LinearLayoutManager(this)
         );
 
+        recyclerMembers.setNestedScrollingEnabled(false);
+        recyclerMembers.setHasFixedSize(false);
+        recyclerMembers.setOverScrollMode(View.OVER_SCROLL_NEVER);
+
         displayedMembers.clear();
 
-        memberAdapter = new MemberAdapter(displayedMembers);
+        memberAdapter = new MemberAdapter(
+                displayedMembers,
+                member -> showMemberDetails(member)
+        );
         recyclerMembers.setAdapter(memberAdapter);
 
         btnAddMember.setOnClickListener(v -> {
@@ -423,6 +435,188 @@ public class DashboardActivity extends AppCompatActivity {
 
         loadMembers();
     }
+
+
+    private void showMemberDetails(JSONObject member) {
+
+        membersScreenOpen = false;
+        coachesScreenOpen = false;
+
+        homeScrollView.setVisibility(View.GONE);
+
+        updateBottomNavigation(navMembers);
+
+        while (contentContainer.getChildCount() > 1) {
+            contentContainer.removeViewAt(1);
+        }
+
+        View detailsView = getLayoutInflater().inflate(
+                R.layout.fragment_member_details,
+                contentContainer,
+                false
+        );
+
+        contentContainer.addView(detailsView);
+
+        // Profile information
+        TextView txtInitial =
+                detailsView.findViewById(R.id.txtDetailInitial);
+
+        ImageView imgDetailMemberPhoto =
+                detailsView.findViewById(R.id.imgDetailMemberPhoto);
+        TextView txtName = detailsView.findViewById(R.id.txtDetailName);
+        TextView txtPhone = detailsView.findViewById(R.id.txtDetailPhone);
+        TextView txtStatus = detailsView.findViewById(R.id.txtDetailStatus);
+
+        // Membership information
+        TextView txtPlan = detailsView.findViewById(R.id.txtDetailPlan);
+        TextView txtJoining = detailsView.findViewById(R.id.txtDetailJoiningDate);
+        TextView txtExpiry = detailsView.findViewById(R.id.txtDetailExpiryDate);
+
+        // Fitness information
+        TextView txtCoach = detailsView.findViewById(R.id.txtDetailCoach);
+        TextView txtWorkout = detailsView.findViewById(R.id.txtDetailWorkout);
+        TextView txtGoal = detailsView.findViewById(R.id.txtDetailGoal);
+
+        // Personal information
+        TextView txtEmail = detailsView.findViewById(R.id.txtDetailEmail);
+        TextView txtGender = detailsView.findViewById(R.id.txtDetailGender);
+        TextView txtDob = detailsView.findViewById(R.id.txtDetailDob);
+        TextView txtAddress = detailsView.findViewById(R.id.txtDetailAddress);
+        TextView txtHealth = detailsView.findViewById(R.id.txtDetailHealthNotes);
+
+        // Emergency contact
+        TextView txtEmergencyName =
+                detailsView.findViewById(R.id.txtDetailEmergencyName);
+
+        TextView txtEmergencyPhone =
+                detailsView.findViewById(R.id.txtDetailEmergencyPhone);
+
+        String name = member.optString("member_name", "Unknown Member");
+        String expiry = member.optString("expiry_date", "");
+
+        txtName.setText(name);
+        txtPhone.setText(member.optString("phone", "Not provided"));
+
+        txtInitial.setText(
+                name.trim().isEmpty()
+                        ? "?"
+                        : name.trim().substring(0, 1).toUpperCase()
+        );
+
+        String photoUrl = member.optString("photo_url", "");
+
+        imgDetailMemberPhoto.setImageResource(R.drawable.ic_person);
+        imgDetailMemberPhoto.setVisibility(View.VISIBLE);
+        txtInitial.setVisibility(View.VISIBLE);
+
+        if (!photoUrl.isEmpty() && !photoUrl.equals("null")) {
+
+            executor.execute(() -> {
+
+                Bitmap bitmap = null;
+                HttpURLConnection connection = null;
+
+                try {
+                    URL url = new URL(photoUrl);
+                    connection = (HttpURLConnection) url.openConnection();
+
+                    connection.setConnectTimeout(15000);
+                    connection.setReadTimeout(15000);
+                    connection.connect();
+
+                    if (connection.getResponseCode() == 200) {
+                        try (java.io.InputStream input =
+                                     connection.getInputStream()) {
+                            bitmap = BitmapFactory.decodeStream(input);
+                        }
+                    }
+
+                } catch (Exception e) {
+                    e.printStackTrace();
+
+                } finally {
+                    if (connection != null) {
+                        connection.disconnect();
+                    }
+                }
+
+                Bitmap finalBitmap = bitmap;
+
+                runOnUiThread(() -> {
+
+                    if (detailsView.getParent() == null) return;
+
+                    if (finalBitmap != null) {
+                        imgDetailMemberPhoto.setImageBitmap(finalBitmap);
+                        txtInitial.setVisibility(View.GONE);
+                    }
+                });
+            });
+        }
+
+        txtPlan.setText(member.optString("membership_plan", "Not assigned"));
+        txtJoining.setText(member.optString("joining_date", "Not provided"));
+        txtExpiry.setText(expiry.isEmpty() ? "Not provided" : expiry);
+
+        txtCoach.setText(member.optString("coach_name", "Not assigned"));
+        txtWorkout.setText(member.optString("workout_class", "Not provided"));
+        txtGoal.setText(member.optString("fitness_goal", "Not provided"));
+
+        txtEmail.setText(member.optString("email", "Not provided"));
+        txtGender.setText(member.optString("gender", "Not provided"));
+        txtDob.setText(member.optString("date_of_birth", "Not provided"));
+        txtAddress.setText(member.optString("address", "Not provided"));
+        txtHealth.setText(member.optString("health_notes", "None"));
+
+        txtEmergencyName.setText(
+                "Contact Name: " +
+                        member.optString("emergency_contact_name", "Not provided")
+        );
+
+        txtEmergencyPhone.setText(
+                "Contact Phone: " +
+                        member.optString("emergency_contact_phone", "Not provided")
+        );
+
+        // Membership status
+        boolean isExpired = false;
+
+        if (!expiry.isEmpty()) {
+            try {
+                java.text.SimpleDateFormat sdf =
+                        new java.text.SimpleDateFormat(
+                                "yyyy-MM-dd",
+                                java.util.Locale.getDefault()
+                        );
+
+                java.util.Date expiryDate = sdf.parse(expiry);
+
+                java.util.Date today = sdf.parse(
+                        new java.text.SimpleDateFormat(
+                                "yyyy-MM-dd",
+                                java.util.Locale.getDefault()
+                        ).format(new java.util.Date())
+                );
+
+                if (expiryDate != null && today != null) {
+                    isExpired = expiryDate.before(today);
+                }
+
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }
+
+        txtStatus.setText(isExpired ? "Expired" : "Active");
+
+        // Back to Members List
+        ImageView btnBack =
+                detailsView.findViewById(R.id.btnBackMemberDetails);
+
+        btnBack.setOnClickListener(v -> showMembersScreen());
+    }
+
 
     private void loadMembers() {
 
@@ -455,7 +649,7 @@ public class DashboardActivity extends AppCompatActivity {
                         + "?club_id=eq." + encodedClubId
                         + "&select=id,member_name,email,phone,membership_plan,"
                         + "joining_date,expiry_date,coach_id,workout_class,"
-                        + "fitness_goal"
+                        + "fitness_goal,photo_path"
                         + "&order=created_at.desc";
 
                 JSONArray memberResponse = requestArray(
@@ -500,6 +694,27 @@ public class DashboardActivity extends AppCompatActivity {
                             coachName == null ? "" : coachName
                     );
 
+// Generate signed URL for member photo
+                    String photoPath = member.optString("photo_path", "");
+
+                    if (!photoPath.isEmpty() && !photoPath.equals("null")) {
+
+                        try {
+                            String photoUrl = createMemberPhotoSignedUrl(
+                                    photoPath,
+                                    accessToken
+                            );
+
+                            member.put("photo_url", photoUrl);
+
+                        } catch (Exception photoError) {
+                            member.put("photo_url", "");
+                        }
+
+                    } else {
+                        member.put("photo_url", "");
+                    }
+
                     result.add(member);
                 }
 
@@ -538,6 +753,99 @@ public class DashboardActivity extends AppCompatActivity {
                 });
             }
         });
+    }
+
+    private String createMemberPhotoSignedUrl(
+            String photoPath,
+            String token
+    ) throws Exception {
+
+        if (photoPath == null || photoPath.trim().isEmpty()) {
+            return "";
+        }
+
+        String encodedPath = java.net.URLEncoder
+                .encode(photoPath, "UTF-8")
+                .replace("+", "%20");
+
+        String urlString = SupabaseConfig.SUPABASE_URL
+                + "/storage/v1/object/sign/member_photos/"
+                + encodedPath;
+
+        HttpURLConnection connection = null;
+
+        try {
+            URL url = new URL(urlString);
+            connection = (HttpURLConnection) url.openConnection();
+
+            connection.setRequestMethod("POST");
+            connection.setDoOutput(true);
+
+            connection.setRequestProperty(
+                    "apikey",
+                    SupabaseConfig.SUPABASE_PUBLISHABLE_KEY
+            );
+
+            connection.setRequestProperty(
+                    "Authorization",
+                    "Bearer " + token
+            );
+
+            connection.setRequestProperty(
+                    "Content-Type",
+                    "application/json"
+            );
+
+            String body = "{\"expiresIn\":3600}";
+
+            try (OutputStream output = connection.getOutputStream()) {
+                output.write(body.getBytes("UTF-8"));
+            }
+
+            int status = connection.getResponseCode();
+
+            InputStream stream = status >= 200 && status < 300
+                    ? connection.getInputStream()
+                    : connection.getErrorStream();
+
+            StringBuilder response = new StringBuilder();
+
+            if (stream != null) {
+                try (BufferedReader reader =
+                             new BufferedReader(new InputStreamReader(stream))) {
+
+                    String line;
+
+                    while ((line = reader.readLine()) != null) {
+                        response.append(line);
+                    }
+                }
+            }
+
+            if (status < 200 || status >= 300) {
+                throw new Exception("Signed URL error: " + response);
+            }
+
+            JSONObject json = new JSONObject(response.toString());
+
+            String signedURL = json.optString("signedURL", "");
+
+            if (signedURL.isEmpty()) {
+                throw new Exception("Signed URL not returned by Supabase.");
+            }
+
+            if (signedURL.startsWith("http")) {
+                return signedURL;
+            }
+
+            return SupabaseConfig.SUPABASE_URL
+                    + "/storage/v1" + signedURL;
+
+        } finally {
+            if (connection != null) {
+                connection.disconnect();
+            }
+        }
     }
 
     private void filterMembers(String query) {

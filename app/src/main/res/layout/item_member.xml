@@ -24,16 +24,32 @@
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
-            <TextView
-                android:id="@+id/txtMemberInitial"
-                android:layout_width="45dp"
-                android:layout_height="45dp"
-                android:gravity="center"
-                android:background="@color/secondary_bg"
-                android:text="A"
-                android:textColor="@color/primary_green"
-                android:textSize="20sp"
-                android:textStyle="bold"/>
+            <FrameLayout
+                android:layout_width="48dp"
+                android:layout_height="48dp">
+
+                <ImageView
+                    android:id="@+id/imgMemberPhoto"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:scaleType="centerCrop"
+                    android:background="@drawable/bg_member_avatar"
+                    android:src="@drawable/ic_person"
+                    android:clipToOutline="true" />
+
+                <TextView
+                    android:id="@+id/txtMemberInitial"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:gravity="center"
+                    android:background="@color/secondary_bg"
+                    android:text="A"
+                    android:textColor="@color/primary_green"
+                    android:textSize="20sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
+
+            </FrameLayout>
 
             <LinearLayout
                 android:layout_width="0dp"
