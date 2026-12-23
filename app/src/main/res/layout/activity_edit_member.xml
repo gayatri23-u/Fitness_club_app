@@ -1,0 +1,329 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/screen_bg"
+    android:fillViewport="true"
+    android:scrollbars="none"
+    android:clipToPadding="false"
+    android:padding="20dp"
+    android:id="@+id/scrollEditMember">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingBottom="120dp">
+
+        <!-- Back Button -->
+
+        <TextView
+            android:id="@+id/btnBackEditMember"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="‹ Back"
+            android:textColor="@color/primary_green"
+            android:textSize="17sp"
+            android:padding="5dp"/>
+
+        <!-- Header -->
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Edit Member"
+            android:textSize="26sp"
+            android:textStyle="bold"
+            android:textColor="@color/main_text"
+            android:layout_marginTop="18dp"/>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Update member information and manage their fitness journey."
+            android:textSize="14sp"
+            android:textColor="@color/secondary_text"
+            android:layout_marginTop="6dp"
+            android:layout_marginBottom="24dp"/>
+
+        <!-- Member Photo -->
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:gravity="center"
+            android:layout_marginBottom="24dp">
+
+            <ImageView
+                android:id="@+id/imgMemberPhoto"
+                android:layout_width="110dp"
+                android:layout_height="110dp"
+                android:src="@android:drawable/ic_menu_camera"
+                android:scaleType="centerCrop"
+                android:background="@drawable/login_input_bg"
+                android:contentDescription="Member Photo"/>
+
+            <Button
+                android:id="@+id/btnChooseMemberPhoto"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Change Photo"
+                android:textAllCaps="false"
+                android:textColor="@android:color/white"
+                android:backgroundTint="@color/primary_green"
+                android:layout_marginTop="10dp"/>
+
+        </LinearLayout>
+
+        <!-- Personal Information -->
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Personal Information"
+            android:textSize="18sp"
+            android:textStyle="bold"
+            android:textColor="@color/primary_green"
+            android:layout_marginBottom="12dp"/>
+
+        <EditText
+            android:id="@+id/edtMemberName"
+            android:layout_width="match_parent"
+            android:layout_height="55dp"
+            android:hint="Full Name"
+            android:inputType="textPersonName"
+            android:padding="15dp"
+            android:background="@drawable/login_input_bg"
+            android:textColor="@color/main_text"
+            android:textColorHint="@color/secondary_text"
+            android:layout_marginBottom="12dp"/>
+
+        <EditText
+            android:id="@+id/edtMemberEmail"
+            android:layout_width="match_parent"
+            android:layout_height="55dp"
+            android:hint="Email Address"
+            android:inputType="textEmailAddress"
+            android:padding="15dp"
+            android:background="@drawable/login_input_bg"
+            android:textColor="@color/main_text"
+            android:textColorHint="@color/secondary_text"
+            android:layout_marginBottom="12dp"/>
+
+        <EditText
+            android:id="@+id/edtMemberPhone"
+            android:layout_width="match_parent"
+            android:layout_height="55dp"
+            android:hint="Phone Number"
+            android:inputType="phone"
+            android:padding="15dp"
+            android:background="@drawable/login_input_bg"
+            android:textColor="@color/main_text"
+            android:textColorHint="@color/secondary_text"
+            android:layout_marginBottom="12dp"/>
+
+        <EditText
+            android:id="@+id/edtMemberGender"
+            android:layout_width="match_parent"
+            android:layout_height="55dp"
+            android:hint="Gender"
+            android:padding="15dp"
+            android:background="@drawable/login_input_bg"
+            android:textColor="@color/main_text"
+            android:textColorHint="@color/secondary_text"
+            android:layout_marginBottom="12dp"/>
+
+        <EditText
+            android:id="@+id/edtMemberDob"
+            android:layout_width="match_parent"
+            android:layout_height="55dp"
+            android:hint="Date of Birth"
+            android:focusable="false"
+            android:clickable="true"
+            android:padding="15dp"
+            android:background="@drawable/login_input_bg"
+            android:textColor="@color/main_text"
+            android:textColorHint="@color/secondary_text"
+            android:layout_marginBottom="12dp"/>
+
+        <EditText
+            android:id="@+id/edtMemberAddress"
+            android:layout_width="match_parent"
+            android:layout_height="90dp"
+            android:hint="Address"
+            android:gravity="top"
+            android:inputType="textPostalAddress|textMultiLine"
+            android:padding="15dp"
+            android:background="@drawable/login_input_bg"
+            android:textColor="@color/main_text"
+            android:textColorHint="@color/secondary_text"
+            android:layout_marginBottom="24dp"/>
+
+        <!-- Emergency & Health Information -->
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Emergency &amp; Health Information"
+            android:textSize="18sp"
+            android:textStyle="bold"
+            android:textColor="@color/primary_green"
+            android:layout_marginBottom="12dp"/>
+
+        <EditText
+            android:id="@+id/edtEmergencyName"
+            android:layout_width="match_parent"
+            android:layout_height="55dp"
+            android:hint="Emergency Contact Name"
+            android:padding="15dp"
+            android:background="@drawable/login_input_bg"
+            android:textColor="@color/main_text"
+            android:textColorHint="@color/secondary_text"
+            android:layout_marginBottom="12dp"/>
+
+        <EditText
+            android:id="@+id/edtEmergencyContact"
+            android:layout_width="match_parent"
+            android:layout_height="55dp"
+            android:hint="Emergency Contact Phone"
+            android:inputType="phone"
+            android:padding="15dp"
+            android:background="@drawable/login_input_bg"
+            android:textColor="@color/main_text"
+            android:textColorHint="@color/secondary_text"
+            android:layout_marginBottom="12dp"/>
+
+        <EditText
+            android:id="@+id/edtHealthNotes"
+            android:layout_width="match_parent"
+            android:layout_height="90dp"
+            android:hint="Health Notes"
+            android:gravity="top"
+            android:inputType="textMultiLine"
+            android:padding="15dp"
+            android:background="@drawable/login_input_bg"
+            android:textColor="@color/main_text"
+            android:textColorHint="@color/secondary_text"
+            android:layout_marginBottom="24dp"/>
+
+        <!-- Membership Information -->
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Membership Information"
+            android:textSize="18sp"
+            android:textStyle="bold"
+            android:textColor="@color/primary_green"
+            android:layout_marginBottom="12dp"/>
+
+        <EditText
+            android:id="@+id/edtMembershipPlan"
+            android:layout_width="match_parent"
+            android:layout_height="55dp"
+            android:hint="Membership Plan"
+            android:padding="15dp"
+            android:background="@drawable/login_input_bg"
+            android:textColor="@color/main_text"
+            android:textColorHint="@color/secondary_text"
+            android:layout_marginBottom="12dp"/>
+
+        <EditText
+            android:id="@+id/edtJoiningDate"
+            android:layout_width="match_parent"
+            android:layout_height="55dp"
+            android:hint="Joining Date"
+            android:focusable="false"
+            android:clickable="true"
+            android:padding="15dp"
+            android:background="@drawable/login_input_bg"
+            android:textColor="@color/main_text"
+            android:textColorHint="@color/secondary_text"
+            android:layout_marginBottom="12dp"/>
+
+        <EditText
+            android:id="@+id/edtExpiryDate"
+            android:layout_width="match_parent"
+            android:layout_height="55dp"
+            android:hint="Expiry Date"
+            android:focusable="false"
+            android:clickable="true"
+            android:padding="15dp"
+            android:background="@drawable/login_input_bg"
+            android:textColor="@color/main_text"
+            android:textColorHint="@color/secondary_text"
+            android:layout_marginBottom="24dp"/>
+
+        <!-- Coach Assignment -->
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Coach Assignment"
+            android:textSize="18sp"
+            android:textStyle="bold"
+            android:textColor="@color/primary_green"
+            android:layout_marginBottom="6dp"/>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Select the coach assigned to this member."
+            android:textSize="14sp"
+            android:textColor="@color/secondary_text"
+            android:layout_marginBottom="12dp"/>
+
+        <Spinner
+            android:id="@+id/spinnerAssignedCoach"
+            android:layout_width="match_parent"
+            android:layout_height="55dp"
+            android:background="@drawable/login_input_bg"
+            android:padding="12dp"
+            android:layout_marginBottom="24dp"/>
+
+        <!-- Workout & Fitness Details -->
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Workout &amp; Fitness Details"
+            android:textSize="18sp"
+            android:textStyle="bold"
+            android:textColor="@color/primary_green"
+            android:layout_marginBottom="12dp"/>
+
+        <Spinner
+            android:id="@+id/spinnerWorkoutClass"
+            android:layout_width="match_parent"
+            android:layout_height="55dp"
+            android:background="@drawable/login_input_bg"
+            android:padding="12dp"
+            android:layout_marginBottom="12dp"/>
+
+        <Spinner
+            android:id="@+id/spinnerFitnessGoal"
+            android:layout_width="match_parent"
+            android:layout_height="55dp"
+            android:background="@drawable/login_input_bg"
+            android:padding="12dp"
+            android:layout_marginBottom="24dp"/>
+
+        <!-- Update Member Button -->
+
+        <Button
+            android:id="@+id/btnUpdateMember"
+            android:layout_width="match_parent"
+            android:layout_height="55dp"
+            android:text="Update Member"
+            android:textAllCaps="false"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            android:textColor="@android:color/white"
+            android:backgroundTint="@color/primary_green"
+            android:layout_marginBottom="20dp"/>
+
+    </LinearLayout>
+
+</ScrollView>

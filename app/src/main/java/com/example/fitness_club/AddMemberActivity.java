@@ -45,6 +45,10 @@ import java.util.UUID;
 
 public class AddMemberActivity extends AppCompatActivity {
 
+    private boolean isEditMode = false;
+    private String editingMemberId = "";
+    private JSONObject editingMemberData;
+
     private ImageView imgMemberPhoto;
     private Button btnChooseMemberPhoto;
 
@@ -96,6 +100,32 @@ public class AddMemberActivity extends AppCompatActivity {
         );
 
         initializeViews();
+
+
+
+        isEditMode = getIntent().getBooleanExtra("EDIT_MEMBER", false);
+
+        if (isEditMode) {
+            try {
+                editingMemberData = new JSONObject(
+                        getIntent().getStringExtra("MEMBER_DATA")
+                );
+
+                editingMemberId = editingMemberData.optString("id", "");
+
+                btnSaveMember.setText("Update Member");
+
+            } catch (Exception e) {
+                Toast.makeText(
+                        this,
+                        "Unable to load member details.",
+                        Toast.LENGTH_LONG
+                ).show();
+                finish();
+                return;
+            }
+        }
+
         setupSpinners();
         setupDatePickers();
         setupClickListeners();
@@ -133,6 +163,99 @@ public class AddMemberActivity extends AppCompatActivity {
         spinnerFitnessGoal = findViewById(R.id.spinnerFitnessGoal);
     }
 
+    private void populateEditForm() {
+
+        if (!isEditMode || editingMemberData == null) return;
+
+        try {
+            edtMemberName.setText(
+                    editingMemberData.optString("member_name", ""));
+
+            edtMemberEmail.setText(
+                    editingMemberData.optString("email", ""));
+
+            edtMemberPhone.setText(
+                    editingMemberData.optString("phone", ""));
+
+            edtMemberGender.setText(
+                    editingMemberData.optString("gender", ""));
+
+            edtMemberAddress.setText(
+                    editingMemberData.optString("address", ""));
+
+            edtEmergencyName.setText(
+                    editingMemberData.optString("emergency_contact_name", ""));
+
+            edtEmergencyContact.setText(
+                    editingMemberData.optString("emergency_contact_phone", ""));
+
+            edtHealthNotes.setText(
+                    editingMemberData.optString("health_notes", ""));
+
+            edtMembershipPlan.setText(
+                    editingMemberData.optString("membership_plan", ""));
+
+            edtJoiningDate.setText(
+                    convertDatabaseDateToDisplay(
+                            editingMemberData.optString("joining_date", "")));
+
+            edtExpiryDate.setText(
+                    convertDatabaseDateToDisplay(
+                            editingMemberData.optString("expiry_date", "")));
+
+            edtMemberDob.setText(
+                    convertDatabaseDateToDisplay(
+                            editingMemberData.optString("date_of_birth", "")));
+
+            selectSpinnerItem(
+                    spinnerWorkoutClass,
+                    editingMemberData.optString("workout_class", ""));
+
+            selectSpinnerItem(
+                    spinnerFitnessGoal,
+                    editingMemberData.optString("fitness_goal", ""));
+
+            // Select the previously assigned coach
+            String coachId = editingMemberData.optString("coach_id", "");
+
+            for (int i = 0; i < coachList.size(); i++) {
+                if (coachList.get(i).id.equals(coachId)) {
+                    spinnerAssignedCoach.setSelection(i);
+                    break;
+                }
+            }
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            Toast.makeText(this,
+                    "Unable to prefill member details.",
+                    Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private String convertDatabaseDateToDisplay(String date) {
+        if (date == null || date.isEmpty() || date.equals("null")) {
+            return "";
+        }
+
+        try {
+            Date parsedDate = databaseFormat.parse(date);
+            return parsedDate == null ? "" : displayFormat.format(parsedDate);
+        } catch (ParseException e) {
+            return "";
+        }
+    }
+
+    private void selectSpinnerItem(Spinner spinner, String value) {
+        if (value == null || value.isEmpty()) return;
+
+        for (int i = 0; i < spinner.getCount(); i++) {
+            if (spinner.getItemAtPosition(i).toString().equalsIgnoreCase(value)) {
+                spinner.setSelection(i);
+                return;
+            }
+        }
+    }
     private void setupSpinners() {
 
         String[] workoutClasses = {
@@ -318,6 +441,10 @@ public class AddMemberActivity extends AppCompatActivity {
                     );
 
                     spinnerAssignedCoach.setAdapter(adapter);
+
+                    if (isEditMode) {
+                        populateEditForm();
+                    }
 
                     if (loadedCoaches.isEmpty()) {
                         Toast.makeText(
@@ -565,6 +692,7 @@ public class AddMemberActivity extends AppCompatActivity {
 
     // ---------------- SAVE MEMBER ----------------
 
+
     private void saveMemberToSupabase() {
 
         btnSaveMember.setEnabled(false);
@@ -572,16 +700,15 @@ public class AddMemberActivity extends AppCompatActivity {
         JSONObject member = new JSONObject();
 
         try {
-
+            // Basic member details
             member.put("club_id", currentClubId);
             member.put("member_name", getText(edtMemberName));
             member.put("phone", getText(edtMemberPhone));
             member.put("membership_plan", getText(edtMembershipPlan));
-            member.put("joining_date",
-                    convertDate(getText(edtJoiningDate)));
-            member.put("expiry_date",
-                    convertDate(getText(edtExpiryDate)));
+            member.put("joining_date", convertDate(getText(edtJoiningDate)));
+            member.put("expiry_date", convertDate(getText(edtExpiryDate)));
 
+            // Optional personal details
             putIfNotEmpty(member, "email", getText(edtMemberEmail));
             putIfNotEmpty(member, "gender", getText(edtMemberGender));
             putIfNotEmpty(member, "address", getText(edtMemberAddress));
@@ -592,20 +719,24 @@ public class AddMemberActivity extends AppCompatActivity {
             putIfNotEmpty(member, "health_notes",
                     getText(edtHealthNotes));
 
+            // Date of birth
             String dob = getText(edtMemberDob);
 
             if (!dob.isEmpty()) {
                 member.put("date_of_birth", convertDate(dob));
             }
 
+            // Assigned coach
             CoachItem selectedCoach =
                     (CoachItem) spinnerAssignedCoach.getSelectedItem();
 
-            if (selectedCoach != null &&
-                    !selectedCoach.id.isEmpty()) {
+            if (selectedCoach != null && !selectedCoach.id.isEmpty()) {
                 member.put("coach_id", selectedCoach.id);
+            } else {
+                member.put("coach_id", JSONObject.NULL);
             }
 
+            // Workout and fitness details
             member.put(
                     "workout_class",
                     spinnerWorkoutClass.getSelectedItem().toString()
@@ -619,7 +750,13 @@ public class AddMemberActivity extends AppCompatActivity {
         } catch (Exception e) {
 
             btnSaveMember.setEnabled(true);
-            showToast("Unable to prepare member details.");
+
+            Toast.makeText(
+                    this,
+                    "Unable to prepare member details: " + e.getMessage(),
+                    Toast.LENGTH_LONG
+            ).show();
+
             return;
         }
 
@@ -630,10 +767,16 @@ public class AddMemberActivity extends AppCompatActivity {
                 String token = SessionManager.getAccessToken(this);
 
                 if (token == null || token.isEmpty()) {
-                    throw new Exception("Please log in again.");
+                    throw new Exception("Session expired. Please log in again.");
                 }
 
-                // Upload selected member photo
+                // Validate edit member ID
+                if (isEditMode &&
+                        (editingMemberId == null || editingMemberId.trim().isEmpty())) {
+                    throw new Exception("Member ID is missing.");
+                }
+
+                // Upload new photo only if user selected one
                 if (selectedPhotoUri != null) {
 
                     String photoPath = uploadMemberPhoto(token);
@@ -643,43 +786,76 @@ public class AddMemberActivity extends AppCompatActivity {
                     }
                 }
 
-                // Save member details with photo path
+                String requestUrl;
+                String requestMethod;
+
+                if (isEditMode) {
+
+                    requestUrl = SupabaseConfig.SUPABASE_URL
+                            + "/rest/v1/members?id=eq."
+                            + URLEncoder.encode(editingMemberId, "UTF-8");
+
+                    requestMethod = "PATCH";
+
+                } else {
+
+                    requestUrl = SupabaseConfig.SUPABASE_URL
+                            + "/rest/v1/members";
+
+                    requestMethod = "POST";
+                }
+
+                // Send request to Supabase
                 String response = request(
-                        SupabaseConfig.SUPABASE_URL
-                                + "/rest/v1/members",
-                        "POST",
+                        requestUrl,
+                        requestMethod,
                         member.toString(),
                         token
                 );
+
+                // Verify that Supabase actually returned an affected row
+                JSONArray updatedRows = new JSONArray(response);
+
+                if (updatedRows.length() == 0) {
+                    throw new Exception(
+                            "Supabase did not update any member. Check member ID and RLS UPDATE policy."
+                    );
+                }
 
                 runOnUiThread(() -> {
 
                     btnSaveMember.setEnabled(true);
 
                     Toast.makeText(
-                            this,
-                            "Member added successfully!",
+                            AddMemberActivity.this,
+                            isEditMode
+                                    ? "Member updated successfully!"
+                                    : "Member added successfully!",
                             Toast.LENGTH_LONG
                     ).show();
 
+                    setResult(RESULT_OK);
                     finish();
                 });
 
             } catch (Exception e) {
 
+                e.printStackTrace();
+
                 runOnUiThread(() -> {
 
                     btnSaveMember.setEnabled(true);
 
                     Toast.makeText(
-                            this,
-                            "Failed to add member: " + e.getMessage(),
+                            AddMemberActivity.this,
+                            "Save failed: " + e.getMessage(),
                             Toast.LENGTH_LONG
                     ).show();
                 });
             }
         });
     }
+
 
     private void putIfNotEmpty(
             JSONObject object,
@@ -741,7 +917,7 @@ public class AddMemberActivity extends AppCompatActivity {
                     "application/json"
             );
 
-            if ("POST".equals(method)) {
+            if ("POST".equals(method) || "PATCH".equals(method)) {
 
                 connection.setDoOutput(true);
 

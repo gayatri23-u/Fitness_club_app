@@ -26,6 +26,10 @@
             android:name=".AddMemberActivity"
             android:exported="false" />
         <activity
+            android:name=".EditMemberActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
             android:name=".RegisterActivity"
             android:exported="false" />
         <activity

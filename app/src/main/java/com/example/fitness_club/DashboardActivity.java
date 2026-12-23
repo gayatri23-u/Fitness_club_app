@@ -17,6 +17,9 @@ import android.widget.TextView;
 import android.widget.Toast;
 import android.app.AlertDialog;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.app.AppCompatDelegate;
 import androidx.cardview.widget.CardView;
@@ -64,6 +67,8 @@ public class DashboardActivity extends AppCompatActivity {
     private ExecutorService executor =
             Executors.newSingleThreadExecutor();
 
+    private ActivityResultLauncher<Intent> editMemberLauncher;
+
     private RecyclerView recyclerCoaches;
     private CoachAdapter coachAdapter;
     private TextView txtTotalCoaches;
@@ -91,6 +96,18 @@ public class DashboardActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+
+
+        editMemberLauncher = registerForActivityResult(
+                new androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult(),
+                result -> {
+                    if (result.getResultCode() == RESULT_OK) {
+                        loadingMembers = false;
+                        showMembersScreen();
+                    }
+                }
+        );
+
         setContentView(R.layout.activity_dashboard);
 
         selectedGreen = getColor(R.color.primary_green);
@@ -615,6 +632,20 @@ public class DashboardActivity extends AppCompatActivity {
                 detailsView.findViewById(R.id.btnBackMemberDetails);
 
         btnBack.setOnClickListener(v -> showMembersScreen());
+
+        Button btnEditMember =
+                detailsView.findViewById(R.id.btnEditMember);
+
+        btnEditMember.setOnClickListener(v -> {
+            Intent intent = new Intent(
+                    DashboardActivity.this,
+                    EditMemberActivity.class
+            );
+
+            intent.putExtra("MEMBER_DATA", member.toString());
+
+            editMemberLauncher.launch(intent);
+        });
     }
 
 
@@ -694,7 +725,7 @@ public class DashboardActivity extends AppCompatActivity {
                             coachName == null ? "" : coachName
                     );
 
-// Generate signed URL for member photo
+                    // Generate signed URL for member photo
                     String photoPath = member.optString("photo_path", "");
 
                     if (!photoPath.isEmpty() && !photoPath.equals("null")) {
