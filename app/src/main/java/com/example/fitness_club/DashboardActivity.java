@@ -646,6 +646,28 @@ public class DashboardActivity extends AppCompatActivity {
 
             editMemberLauncher.launch(intent);
         });
+
+        Button btnDeleteMember =
+                detailsView.findViewById(R.id.btnDeleteMember);
+
+        btnDeleteMember.setOnClickListener(v -> {
+            String memberName = member.optString(
+                    "member_name", "this member"
+            );
+
+            new AlertDialog.Builder(DashboardActivity.this)
+                    .setTitle("Delete Member")
+                    .setMessage(
+                            "Are you sure you want to delete "
+                                    + memberName + "?"
+                                    + "\n\nThis action cannot be undone."
+                    )
+                    .setNegativeButton("Cancel", null)
+                    .setPositiveButton("Delete", (dialog, which) -> {
+                        deleteMember(member);
+                    })
+                    .show();
+        });
     }
 
 
@@ -1118,6 +1140,77 @@ public class DashboardActivity extends AppCompatActivity {
         );
 
         return connection;
+    }
+
+    private void deleteMember(JSONObject member) {
+
+        String memberId = member.optString("id", "");
+        String memberName = member.optString(
+                "member_name", "Member"
+        );
+
+        String accessToken = SessionManager.getAccessToken(this);
+
+        if (memberId.isEmpty() || accessToken == null
+                || accessToken.isEmpty()) {
+            Toast.makeText(this,
+                    "Unable to delete member. Please log in again.",
+                    Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        executor.execute(() -> {
+            try {
+                String userId = getAuthenticatedUserId(accessToken);
+                String clubId = getOwnerClubId(userId, accessToken);
+
+                String path = "/rest/v1/members"
+                        + "?id=eq." + URLEncoder.encode(memberId, "UTF-8")
+                        + "&club_id=eq." + URLEncoder.encode(clubId, "UTF-8");
+
+                HttpURLConnection connection =
+                        openConnection("DELETE", path, accessToken);
+
+                connection.setRequestProperty(
+                        "Prefer", "return=representation"
+                );
+
+                int status = connection.getResponseCode();
+                String response = readResponse(connection, status);
+                connection.disconnect();
+
+                if (status < 200 || status >= 300) {
+                    throw new Exception(response);
+                }
+
+                JSONArray deletedRows = new JSONArray(response);
+
+                if (deletedRows.length() == 0) {
+                    throw new Exception(
+                            "No member was deleted. Check your Supabase DELETE policy."
+                    );
+                }
+
+                runOnUiThread(() -> {
+                    Toast.makeText(
+                            DashboardActivity.this,
+                            memberName + " deleted successfully.",
+                            Toast.LENGTH_SHORT
+                    ).show();
+
+                    showMembersScreen();
+                });
+
+            } catch (Exception e) {
+                runOnUiThread(() ->
+                        Toast.makeText(
+                                DashboardActivity.this,
+                                "Delete failed: " + e.getMessage(),
+                                Toast.LENGTH_LONG
+                        ).show()
+                );
+            }
+        });
     }
 
     private JSONObject requestObject(
